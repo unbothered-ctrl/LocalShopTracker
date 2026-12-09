@@ -1,0 +1,421 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LocalShop Tracker — Hyperlocal Inventory & Orders</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.2s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(4px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Top Navigation -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+                    L
+                </div>
+                <div>
+                    <h1 class="font-bold text-slate-900 leading-tight">LocalShop<span class="text-emerald-600">Tracker</span></h1>
+                    <p class="text-[11px] text-slate-500">Hyperlocal Inventory & Live Order Sync</p>
+                </div>
+            </div>
+
+            <!-- Role Switcher -->
+            <nav class="flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+                <button id="tabCustomer" onclick="switchTab('customer')"
+                        class="px-4 py-1.5 rounded-lg text-sm font-semibold transition bg-white text-emerald-700 shadow-sm">
+                    Customer Storefront
+                </button>
+                <button id="tabVendor" onclick="switchTab('vendor')"
+                        class="px-4 py-1.5 rounded-lg text-sm font-semibold transition text-slate-600 hover:text-slate-900">
+                    Vendor & Orders
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 flex-1">
+
+        <!-- Live Summary Strip -->
+        <section class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium uppercase tracking-wider text-slate-400">Available Items</p>
+                    <p id="statProducts" class="text-2xl font-bold text-slate-900 mt-0.5">0</p>
+                </div>
+                <span class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">📦</span>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium uppercase tracking-wider text-slate-400">Total Units in Stock</p>
+                    <p id="statUnits" class="text-2xl font-bold text-slate-900 mt-0.5">0</p>
+                </div>
+                <span class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-lg">🏪</span>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium uppercase tracking-wider text-slate-400">Pending Deliveries</p>
+                    <p id="statPending" class="text-2xl font-bold text-amber-600 mt-0.5">0</p>
+                </div>
+                <span class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg">🚚</span>
+            </div>
+        </section>
+
+        <!-- CUSTOMER VIEW -->
+        <section id="viewCustomer" class="fade-in space-y-6">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+                    <div class="md:col-span-3">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Area Pin Code</label>
+                        <input id="searchPin" type="text" value="570001" placeholder="e.g. 570001"
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                    </div>
+                    <div class="md:col-span-4">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Filter Item or Shop</label>
+                        <input id="filterKeyword" type="text" oninput="renderProducts()" placeholder="Search Milk, Rice, Fresh Mart..."
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                    </div>
+                    <div class="md:col-span-3">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Your Name (for Orders)</label>
+                        <input id="customerName" type="text" value="Dhanyatha" placeholder="Enter your name"
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                    </div>
+                    <div class="md:col-span-2">
+                        <button type="button" onclick="loadProducts()"
+                                class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm rounded-xl shadow-sm transition">
+                            Search Area
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Product Grid -->
+            <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+        </section>
+
+        <!-- VENDOR & ORDERS VIEW -->
+        <section id="viewVendor" class="hidden fade-in grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm h-fit">
+                <h2 class="text-lg font-bold text-slate-900 mb-1">List New Product</h2>
+                <p class="text-xs text-slate-500 mb-5">Publish live inventory for nearby customers.</p>
+
+                <form onsubmit="addProduct(event)" class="space-y-3.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Vendor Name</label>
+                        <input id="vName" required placeholder="e.g. Suresh"
+                               class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Shop Name</label>
+                        <input id="vShop" required placeholder="e.g. Fresh Mart"
+                               class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Pin Code</label>
+                            <input id="vPin" required value="570001"
+                                   class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Price (₹)</label>
+                            <input id="vPrice" type="number" min="1" required placeholder="50"
+                                   class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-3">
+                        <div class="col-span-2">
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Product Name</label>
+                            <input id="vProd" required placeholder="e.g. Organic Honey 500g"
+                                   class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Stock</label>
+                            <input id="vStock" type="number" min="1" required placeholder="15"
+                                   class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+                        </div>
+                    </div>
+                    <button type="submit"
+                            class="w-full mt-2 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm rounded-xl transition shadow-sm">
+                        + Publish to Storefront
+                    </button>
+                </form>
+            </div>
+
+            <!-- Live Orders Feed -->
+            <div class="lg:col-span-8 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Incoming Customer Orders</h2>
+                        <p class="text-xs text-slate-500">Atomic stock deduction verified via MongoDB</p>
+                    </div>
+                    <button type="button" onclick="loadOrders()" class="text-xs font-semibold text-emerald-700 hover:underline">
+                        ↻ Refresh
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                                <th class="py-3 pr-3">Customer</th>
+                                <th class="py-3 px-3">Item & Shop</th>
+                                <th class="py-3 px-3">Qty / Total</th>
+                                <th class="py-3 px-3">Status</th>
+                                <th class="py-3 pl-3 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ordersTable" class="divide-y divide-slate-100 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white transition-all"></div>
+
+    <script>
+            const API_BASE = window.location.origin.includes('localhost:7100') ? '' : 'https://localhost:7100';
+            let allProducts = [];
+
+            function normProduct(p) {
+              return {
+                id: p.id || p.Id || '',
+                vendorName: p.vendorName || p.VendorName || '',
+                shopName: p.shopName || p.ShopName || '',
+                pinCode: p.pinCode || p.PinCode || '',
+                productName: p.productName || p.ProductName || 'Unnamed Item',
+                price: Number(p.price || p.Price || 0),
+                stockQuantity: Number(p.stockQuantity || p.StockQuantity || 0)
+              };
+            }
+
+            function normOrder(o) {
+              return {
+                id: o.id || o.Id || '',
+                customerName: o.customerName || o.CustomerName || '',
+                productName: o.productName || o.ProductName || '',
+                shopName: o.shopName || o.ShopName || '',
+                quantity: Number(o.quantity || o.Quantity || 0),
+                totalPrice: Number(o.totalPrice || o.TotalPrice || 0),
+                status: o.status || o.Status || 'Pending'
+              };
+            }
+
+            function showToast(msg, isError) {
+              const t = document.getElementById('toast');
+              t.textContent = msg;
+              t.className = 'fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white ' + (isError ? 'bg-rose-600' : 'bg-emerald-600');
+              t.classList.remove('hidden');
+              setTimeout(function () { t.classList.add('hidden'); }, 4000);
+            }
+
+            function switchTab(tab) {
+              const isCust = tab === 'customer';
+              document.getElementById('viewCustomer').classList.toggle('hidden', !isCust);
+              document.getElementById('viewVendor').classList.toggle('hidden', isCust);
+
+              document.getElementById('tabCustomer').className = isCust
+                ? 'px-4 py-1.5 rounded-lg text-sm font-semibold transition bg-white text-emerald-700 shadow-sm'
+                : 'px-4 py-1.5 rounded-lg text-sm font-semibold transition text-slate-600 hover:text-slate-900';
+
+              document.getElementById('tabVendor').className = !isCust
+                ? 'px-4 py-1.5 rounded-lg text-sm font-semibold transition bg-white text-emerald-700 shadow-sm'
+                : 'px-4 py-1.5 rounded-lg text-sm font-semibold transition text-slate-600 hover:text-slate-900';
+            }
+
+            async function loadProducts() {
+              try {
+                const pin = document.getElementById('searchPin').value.trim();
+                const url = pin ? API_BASE + '/api/products?pincode=' + encodeURIComponent(pin) : API_BASE + '/api/products';
+                const res = await fetch(url);
+                if (!res.ok) throw new Error('Status ' + res.status);
+
+                const raw = await res.json();
+                allProducts = Array.isArray(raw) ? raw.map(normProduct) : [];
+
+                document.getElementById('statProducts').textContent = allProducts.length;
+                document.getElementById('statUnits').textContent = allProducts.reduce(function (sum, p) { return sum + p.stockQuantity; }, 0);
+                renderProducts();
+              } catch (err) {
+                console.error(err);
+                showToast('Could not load products: ' + err.message, true);
+              }
+            }
+
+            function renderProducts() {
+              const kw = document.getElementById('filterKeyword').value.toLowerCase().trim();
+              const filtered = allProducts.filter(function (p) {
+                return p.productName.toLowerCase().includes(kw) || p.shopName.toLowerCase().includes(kw);
+              });
+
+              const grid = document.getElementById('productGrid');
+              if (!filtered.length) {
+                grid.innerHTML = '<div class="col-span-full bg-white p-10 rounded-2xl border border-dashed border-slate-300 text-center text-slate-500 text-sm">No in-stock items found for this pin code. Switch to <b>Vendor & Orders</b> to add inventory.</div>';
+                return;
+              }
+
+              grid.innerHTML = filtered.map(function (p) {
+                const stockClass = p.stockQuantity <= 3 ? 'text-amber-600' : 'text-slate-500';
+                return (
+                  '<div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between">' +
+                    '<div>' +
+                      '<div class="flex items-start justify-between gap-2">' +
+                        '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">📍 ' + p.pinCode + '</span>' +
+                        '<span class="text-xs font-medium ' + stockClass + '">' + p.stockQuantity + ' left in stock</span>' +
+                      '</div>' +
+                      '<h3 class="text-lg font-bold text-slate-900 mt-3">' + p.productName + '</h3>' +
+                      '<p class="text-xs text-slate-500 mt-0.5">Sold by <span class="font-medium text-slate-700">' + p.shopName + '</span> (' + p.vendorName + ')</p>' +
+                    '</div>' +
+                    '<div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between gap-2">' +
+                      '<div>' +
+                        '<span class="text-xs text-slate-400 block">Price</span>' +
+                        '<span class="text-xl font-bold text-slate-900">₹' + p.price + '</span>' +
+                      '</div>' +
+                      '<div class="flex items-center gap-2">' +
+                        '<input id="qty-' + p.id + '" type="number" min="1" max="' + p.stockQuantity + '" value="1" class="w-14 px-2 py-2 rounded-xl border border-slate-300 text-center text-sm font-semibold" />' +
+                        '<button type="button" onclick="placeOrder(\'' + p.id + '\')" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl transition shadow-sm">Order</button>' +
+                      '</div>' +
+                    '</div>' +
+                  '</div>'
+                );
+              }).join('');
+            }
+
+            async function addProduct(e) {
+              e.preventDefault();
+              try {
+                const body = {
+                  vendorName: document.getElementById('vName').value.trim(),
+                  shopName: document.getElementById('vShop').value.trim(),
+                  pinCode: document.getElementById('vPin').value.trim(),
+                  productName: document.getElementById('vProd').value.trim(),
+                  price: Number(document.getElementById('vPrice').value),
+                  stockQuantity: Number(document.getElementById('vStock').value)
+                };
+
+                const res = await fetch(API_BASE + '/api/products', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(body)
+                });
+
+                if (!res.ok) throw new Error('Status ' + res.status);
+                e.target.reset();
+                document.getElementById('vPin').value = body.pinCode;
+                showToast('Product published to storefront!', false);
+                loadProducts();
+              } catch (err) {
+                showToast('Failed to add product: ' + err.message, true);
+              }
+            }
+
+            async function placeOrder(productId) {
+              try {
+                const customerName = document.getElementById('customerName').value.trim() || 'Guest Customer';
+                const quantity = Number(document.getElementById('qty-' + productId).value);
+
+                const res = await fetch(API_BASE + '/api/orders', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ customerName: customerName, productId: productId, quantity: quantity })
+                });
+
+                if (!res.ok) {
+                  const errText = await res.text();
+                  throw new Error(errText || ('Status ' + res.status));
+                }
+
+                showToast('Order placed for ' + quantity + ' item(s)!', false);
+                await loadProducts();
+                await loadOrders();
+              } catch (err) {
+                showToast('Order failed: ' + err.message, true);
+              }
+            }
+
+            async function loadOrders() {
+              try {
+                const res = await fetch(API_BASE + '/api/orders');
+                if (!res.ok) throw new Error('Status ' + res.status);
+                const raw = await res.json();
+                const orders = Array.isArray(raw) ? raw.map(normOrder) : [];
+
+                document.getElementById('statPending').textContent = orders.filter(function (o) { return o.status === 'Pending'; }).length;
+
+                const tbody = document.getElementById('ordersTable');
+                if (!orders.length) {
+                  tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-slate-400 text-sm">No orders placed yet.</td></tr>';
+                  return;
+                }
+
+                tbody.innerHTML = orders.map(function (o) {
+                  const isDelivered = o.status === 'Delivered';
+                  const badgeClass = isDelivered ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700';
+                  const actionHtml = isDelivered
+                    ? '<span class="text-xs text-slate-400">Completed</span>'
+                    : '<button type="button" onclick="markDelivered(\'' + o.id + '\')" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-emerald-600 text-white text-xs font-semibold transition">Mark Delivered</button>';
+
+                  return (
+                    '<tr class="hover:bg-slate-50/80 transition">' +
+                      '<td class="py-3.5 pr-3 font-medium text-slate-900">' + o.customerName + '</td>' +
+                      '<td class="py-3.5 px-3"><div class="font-semibold text-slate-800">' + o.productName + '</div><div class="text-xs text-slate-400">' + o.shopName + '</div></td>' +
+                      '<td class="py-3.5 px-3"><span class="font-semibold text-slate-900">₹' + o.totalPrice + '</span><span class="text-xs text-slate-400 block">' + o.quantity + ' unit(s)</span></td>' +
+                      '<td class="py-3.5 px-3"><span class="px-2.5 py-1 rounded-full text-xs font-semibold ' + badgeClass + '">' + o.status + '</span></td>' +
+                      '<td class="py-3.5 pl-3 text-right">' + actionHtml + '</td>' +
+                    '</tr>'
+                  );
+                }).join('');
+              } catch (err) {
+                console.error(err);
+              }
+            }
+
+            async function markDelivered(orderId) {
+              try {
+                const res = await fetch(API_BASE + '/api/orders/' + orderId + '/status', {
+                  method: 'PATCH',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify('Delivered')
+                });
+
+                if (res.ok) {
+                  showToast('Order marked as Delivered!', false);
+                  loadOrders();
+                }
+              } catch (err) {
+                showToast('Update failed: ' + err.message, true);
+              }
+            }
+
+            window.addEventListener('DOMContentLoaded', function () {
+              loadProducts();
+              loadOrders();
+            });
+    </script>
+</body>
+</html>
